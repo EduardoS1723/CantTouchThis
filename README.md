@@ -153,9 +153,12 @@ Put the group in `default_groups` to stop new players from ever getting a techni
 
 It works on its own too, e.g. a group that keeps its technique but can't level `cursed_energy`. Mastery a player already had is reset when they join the group. The flag only does something on servers with Cursed Fate installed.
 
+### Curios (rings, necklaces, belts...)
+Blocked items **can't be worn in curio slots**, just like blocked armor: equipping them is refused, and ones already worn are moved back to the inventory. A curio only works while worn, so its effects stop. Cosmetic slots are not affected, since they give no effects. Works for every mod that uses Curios (e.g. Artifacts); just block its items or mod as usual.
+
 ### Things this mod does **not** block (yet)
 - **Crafting** blocked items
-- Effects that work just from **having an item in the inventory** (e.g. passive charms or curios)
+- Effects that work just from **having an item anywhere in the inventory** (some passive charms). Handled per mod when one turns up.
 
 ---
 
@@ -164,5 +167,8 @@ It works on its own too, e.g. a group that keeps its technique but can't level `
 The integrations compile against other mods, which are **not** included in this repository. Download these Forge 1.20.1 jars into a `libs/` folder next to `build.gradle`:
 
 - **Cursed Fate** and its dependencies: GeckoLib, Photon, LDLib, Kleiders Custom Renderer API, playerAnimator
+- **Curios API**
 
-Then run `./gradlew build`. Every jar in `libs/` is also loaded by `./gradlew runClient` / `runServer` for testing.
+Then run `./gradlew build`. Every jar in `libs/` is also loaded by `./gradlew runClient` / `runServer` for testing, so any mod you add there for testing (e.g. Artifacts) needs its own dependencies in `libs/` too.
+
+All integrations are optional. To check that Can't Touch This works on its own, start without the `libs/` mods: `./gradlew runServer -PwithoutLibs`.

@@ -136,12 +136,18 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // Every jar in libs/ is deobfuscated to dev names and put on the compile + runtime classpath.
-    // (Not bundled into our jar; Cursed Fate stays an optional runtime mod.)
+    // Every jar in libs/ (Cursed Fate, Curios, ...) is deobfuscated to dev names. We compile against them,
+    // but they are never bundled into our jar: every integration is optional.
+    // They're also loaded by runClient/runServer, unless you pass -PwithoutLibs to check that
+    // Can't Touch This still works on its own, e.g. ./gradlew runServer -PwithoutLibs
     fileTree(dir: 'libs', include: '*.jar').each { jar ->
         def base = jar.name - '.jar'
         def cut = base.lastIndexOf('-')   // flatDir resolves name:version back to "name-version.jar"
-        implementation fg.deobf("local:${base.substring(0, cut)}:${base.substring(cut + 1)}")
+        def dep = fg.deobf("local:${base.substring(0, cut)}:${base.substring(cut + 1)}")
+        compileOnly dep
+        if (!project.hasProperty('withoutLibs')) {
+            runtimeOnly dep
+        }
     }
 
     // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings

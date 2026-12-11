@@ -1,5 +1,6 @@
 package com.clonic.canttouchthis;
 
+import com.clonic.canttouchthis.compat.CuriosCompat;
 import com.clonic.canttouchthis.compat.CursedFateCompat;
 import com.clonic.canttouchthis.config.GroupConfig;
 import com.clonic.canttouchthis.network.Network;
@@ -31,6 +32,10 @@ public class CantTouchThis {
         if (ModList.get().isLoaded(CursedFateCompat.MODID)) {
             CursedFateCompat.init();
             LOGGER.info("Cursed Fate found, enabling cursedfate_non_sorcerer");
+        }
+        if (ModList.get().isLoaded(CuriosCompat.MODID)) {
+            CuriosCompat.init();
+            LOGGER.info("Curios found, blocked items can't be worn in curio slots");
         }
     }
 
