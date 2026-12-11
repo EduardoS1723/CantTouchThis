@@ -18,10 +18,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /** Loads config/canttouchthis/groups.json. */
@@ -103,7 +106,23 @@ public final class GroupConfig {
                     warnings.add("Group '" + name + "': mod '" + mod + "' is not installed");
                 }
             }
-            newGroups.put(name, new Group(name, mods, strings(g, "blocked_items", name), strings(g, "allowed_items", name)));
+            boolean nonSorcerer = bool(g, "cursedfate_non_sorcerer", name);
+            Set<String> noMastery = new HashSet<>();
+            for (String mastery : strings(g, "cursedfate_no_mastery", name)) {
+                if (mastery.equals("*")) {
+                    noMastery.addAll(Group.CURSEDFATE_MASTERIES);
+                } else if (Group.CURSEDFATE_MASTERIES.contains(mastery)) {
+                    noMastery.add(mastery);
+                } else {
+                    throw new IllegalArgumentException("Group '" + name + "': unknown mastery '" + mastery
+                            + "' in cursedfate_no_mastery. Use: " + String.join(", ", new TreeSet<>(Group.CURSEDFATE_MASTERIES)) + " or *");
+                }
+            }
+            if ((nonSorcerer || !noMastery.isEmpty()) && !ModList.get().isLoaded("cursedfate")) {
+                warnings.add("Group '" + name + "': has Cursed Fate settings but Cursed Fate is not installed");
+            }
+            newGroups.put(name, new Group(name, mods, strings(g, "blocked_items", name), strings(g, "allowed_items", name),
+                    nonSorcerer, noMastery));
         }
 
         List<String> newDefaults = new ArrayList<>();
@@ -128,6 +147,17 @@ public final class GroupConfig {
         warnings.forEach(LOGGER::warn);
         LOGGER.info("Loaded {} group(s) from {}", newGroups.size(), file);
         return warnings;
+    }
+
+    private static boolean bool(JsonObject obj, String key, String group) {
+        if (!obj.has(key)) {
+            return false;
+        }
+        JsonElement e = obj.get(key);
+        if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isBoolean()) {
+            throw new IllegalArgumentException("Group '" + group + "': '" + key + "' must be true or false");
+        }
+        return e.getAsBoolean();
     }
 
     private static List<String> strings(JsonObject obj, String key, String group) {

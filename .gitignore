@@ -26,3 +26,6 @@ forge*changelog.txt
 
 # Local reference material (e.g. cloned Roundabout wiki)
 private/
+
+# Third-party mod jars (not ours to redistribute)
+libs/*.jar

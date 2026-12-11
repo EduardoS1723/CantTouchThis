@@ -16,8 +16,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Answers "may this player use this thing?" and tells the player when they can't. */
@@ -55,6 +57,25 @@ public final class Restrictions {
             if (group != null) {
                 out.add(group);
             }
+        }
+        return out;
+    }
+
+    /** True if one of the player's groups says they can't be a Cursed Fate sorcerer (ops bypass applies). */
+    public static boolean isCursedFateNonSorcerer(ServerPlayer player) {
+        for (Group group : activeGroups(player)) {
+            if (group.cursedFateNonSorcerer()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Cursed Fate masteries the player can't level up, from all their groups (ops bypass applies). */
+    public static Set<String> cursedFateNoMastery(ServerPlayer player) {
+        Set<String> out = new HashSet<>();
+        for (Group group : activeGroups(player)) {
+            out.addAll(group.cursedFateNoMastery());
         }
         return out;
     }

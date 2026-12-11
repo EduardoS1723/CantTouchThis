@@ -1,11 +1,13 @@
 package com.clonic.canttouchthis;
 
+import com.clonic.canttouchthis.compat.CursedFateCompat;
 import com.clonic.canttouchthis.config.GroupConfig;
 import com.clonic.canttouchthis.network.Network;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.IExtensionPoint;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.network.NetworkConstants;
@@ -26,6 +28,10 @@ public class CantTouchThis {
         context.registerExtensionPoint(IExtensionPoint.DisplayTest.class,
                 () -> new IExtensionPoint.DisplayTest(() -> NetworkConstants.IGNORESERVERONLY, (remote, isServer) -> true));
         Network.register();
+        if (ModList.get().isLoaded(CursedFateCompat.MODID)) {
+            CursedFateCompat.init();
+            LOGGER.info("Cursed Fate found, enabling cursedfate_non_sorcerer");
+        }
     }
 
     @Mod.EventBusSubscriber(modid = MODID)

@@ -77,6 +77,8 @@ Location: `config/canttouchthis/groups.json`. It's created automatically the fir
 | `blocked_mods` | Block **everything** from these mods (by mod id) | `"create"` |
 | `blocked_items` | Block **single items** from any mod | `"minecraft:tnt"` |
 | `allowed_items` | Exceptions: these stay usable even if blocked above | `"create:wrench"` |
+| `cursedfate_non_sorcerer` | `true` = members can't be Cursed Fate sorcerers (see below) | `true` |
+| `cursedfate_no_mastery` | Cursed Fate masteries members can't level up (see below) | `"melee"` |
 
 ### Wildcards (`*`)
 
@@ -113,9 +115,54 @@ Players can still carry arrows and discs, but can't use them on themselves. By d
 
 *A dedicated one-switch option (`"roundabout_unworthy": true`) is planned. See [ROADMAP.md](ROADMAP.md).*
 
-### Cursed Fate JJK
-*Planned:* stop a group from becoming a sorcerer. See [ROADMAP.md](ROADMAP.md).
+### Cursed Fate JJK, making players "not sorcerers"
+Add `"cursedfate_non_sorcerer": true` to a group:
+
+```json
+"non_sorcerer": {
+  "cursedfate_non_sorcerer": true
+}
+```
+
+Players in that group:
+- **get no technique**: the technique Cursed Fate rolls on join is removed, and so is one given by a command
+- **gain no Cursed Fate XP or levels**, so they don't get the extra max health from levelling (XP or levels they already had are reset)
+- can still do everything else in Cursed Fate
+
+If a player **leaves** the group, they roll a new technique right away, like a new player.
+
+Put the group in `default_groups` to stop new players from ever getting a technique.
+
+#### Blocking masteries
+`cursedfate_no_mastery` keeps chosen masteries at level 0, so members don't get their bonus:
+
+| Name | What it stops |
+|---|---|
+| `melee` | Melee (strength) mastery and its melee damage bonus |
+| `weapon` | Weapon mastery and its weapon damage bonus |
+| `cursed_energy` | Cursed energy mastery and its extra max cursed energy |
+| `innate` | Technique (innate) mastery and its technique damage bonus |
+| `*` | All of the above |
+
+```json
+"non_sorcerer": {
+  "cursedfate_non_sorcerer": true,
+  "cursedfate_no_mastery": ["melee", "weapon"]
+}
+```
+
+It works on its own too, e.g. a group that keeps its technique but can't level `cursed_energy`. Mastery a player already had is reset when they join the group. The flag only does something on servers with Cursed Fate installed.
 
 ### Things this mod does **not** block (yet)
 - **Crafting** blocked items
 - Effects that work just from **having an item in the inventory** (e.g. passive charms or curios)
+
+---
+
+## Building from source
+
+The integrations compile against other mods, which are **not** included in this repository. Download these Forge 1.20.1 jars into a `libs/` folder next to `build.gradle`:
+
+- **Cursed Fate** and its dependencies: GeckoLib, Photon, LDLib, Kleiders Custom Renderer API, playerAnimator
+
+Then run `./gradlew build`. Every jar in `libs/` is also loaded by `./gradlew runClient` / `runServer` for testing.

@@ -74,6 +74,10 @@ minecraft {
             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             property 'forge.logging.console.level', 'debug'
 
+            // Third-party mods in libs/ use mixins; remap their SRG refmaps to the dev (official) names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -112,6 +116,8 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
+    // Local mod jars (Cursed Fate + its dependencies) for dev testing and integration.
+    flatDir { dirs 'libs' }
     // Put repositories for dependencies here
     // ForgeGradle automatically adds the Forge maven and Maven Central for you
 
@@ -129,6 +135,14 @@ dependencies {
     // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Every jar in libs/ is deobfuscated to dev names and put on the compile + runtime classpath.
+    // (Not bundled into our jar; Cursed Fate stays an optional runtime mod.)
+    fileTree(dir: 'libs', include: '*.jar').each { jar ->
+        def base = jar.name - '.jar'
+        def cut = base.lastIndexOf('-')   // flatDir resolves name:version back to "name-version.jar"
+        implementation fg.deobf("local:${base.substring(0, cut)}:${base.substring(cut + 1)}")
+    }
 
     // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
