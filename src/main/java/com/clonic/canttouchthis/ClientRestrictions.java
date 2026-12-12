@@ -35,8 +35,10 @@ public final class ClientRestrictions {
         if (id == null) {
             return null;
         }
+        // Tags come from the server when joining, so they match what the server enforces.
+        var inTag = Restrictions.itemTags(stack);
         for (Group group : groups) {
-            if (group.blocks(id)) {
+            if (group.blocks(id, inTag)) {
                 return group;
             }
         }

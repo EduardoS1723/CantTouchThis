@@ -4,11 +4,17 @@ import com.clonic.canttouchthis.config.Group;
 import com.clonic.canttouchthis.config.GroupConfig;
 import com.clonic.canttouchthis.data.GroupMembership;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -19,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** Answers "may this player use this thing?" and tells the player when they can't. */
 public final class Restrictions {
@@ -29,14 +36,17 @@ public final class Restrictions {
 
     private Restrictions() {}
 
-    /** @return the group that blocks this id for the player, or null if it's allowed */
+    /**
+     * @param inTag says whether the thing is in the tag with this id (see {@link Group#blocks})
+     * @return the group that blocks this id for the player, or null if it's allowed
+     */
     @Nullable
-    public static Group blockingGroup(ServerPlayer player, @Nullable ResourceLocation id) {
+    public static Group blockingGroup(ServerPlayer player, @Nullable ResourceLocation id, Predicate<ResourceLocation> inTag) {
         if (id == null) {
             return null;
         }
         for (Group group : activeGroups(player)) {
-            if (group.blocks(id)) {
+            if (group.blocks(id, inTag)) {
                 return group;
             }
         }
@@ -83,19 +93,34 @@ public final class Restrictions {
 
     /** Checks the item and, if it's blocked, tells the player. @return true if blocked */
     public static boolean deny(ServerPlayer player, ItemStack stack) {
-        return !stack.isEmpty() && deny(player, ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        return !stack.isEmpty() && deny(player, ForgeRegistries.ITEMS.getKey(stack.getItem()), itemTags(stack));
     }
 
+    /** A placed block: checks its block tags and, since some mods only tag the item, its item's tags too. */
     public static boolean deny(ServerPlayer player, BlockState state) {
-        return deny(player, ForgeRegistries.BLOCKS.getKey(state.getBlock()));
+        Item item = state.getBlock().asItem();
+        Predicate<ResourceLocation> inTag = tag -> state.is(TagKey.create(Registries.BLOCK, tag))
+                || (item != Items.AIR && item.builtInRegistryHolder().is(TagKey.create(Registries.ITEM, tag)));
+        return deny(player, ForgeRegistries.BLOCKS.getKey(state.getBlock()), inTag);
     }
 
     public static boolean deny(ServerPlayer player, Entity entity) {
-        return deny(player, ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()));
+        return deny(player, ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()),
+                tag -> entity.getType().is(TagKey.create(Registries.ENTITY_TYPE, tag)));
     }
 
-    public static boolean deny(ServerPlayer player, @Nullable ResourceLocation id) {
-        Group group = blockingGroup(player, id);
+    /**
+     * Tag test for an item stack: its item tags and, for a block item, its block's tags too, so an item
+     * and its placed block always agree. Shared with the client so X marks follow the same rules.
+     */
+    public static Predicate<ResourceLocation> itemTags(ItemStack stack) {
+        Block block = stack.getItem() instanceof BlockItem blockItem ? blockItem.getBlock() : null;
+        return tag -> stack.is(TagKey.create(Registries.ITEM, tag))
+                || (block != null && block.defaultBlockState().is(TagKey.create(Registries.BLOCK, tag)));
+    }
+
+    private static boolean deny(ServerPlayer player, @Nullable ResourceLocation id, Predicate<ResourceLocation> inTag) {
+        Group group = blockingGroup(player, id, inTag);
         if (group == null) {
             return false;
         }

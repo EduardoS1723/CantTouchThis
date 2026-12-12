@@ -75,8 +75,8 @@ Location: `config/canttouchthis/groups.json`. It's created automatically the fir
 | Field | Meaning | Example |
 |---|---|---|
 | `blocked_mods` | Block **everything** from these mods (by mod id) | `"create"` |
-| `blocked_items` | Block **single items** from any mod | `"minecraft:tnt"` |
-| `allowed_items` | Exceptions: these stay usable even if blocked above | `"create:wrench"` |
+| `blocked_items` | Block **single items** (or a whole **tag**) from any mod | `"minecraft:tnt"`, `"#minecraft:wool"` |
+| `allowed_items` | Exceptions: these stay usable even if blocked above (ids or **tags**) | `"create:wrench"`, `"#minecraft:stairs"` |
 | `cursedfate_non_sorcerer` | `true` = members can't be Cursed Fate sorcerers (see below) | `true` |
 | `cursedfate_mastery_cap` | Highest level members can reach in each Cursed Fate mastery (see below) | `{"melee": 40}` |
 
@@ -85,6 +85,34 @@ Location: `config/canttouchthis/groups.json`. It's created automatically the fir
 `*` means "anything":
 - `"create*"` blocks Create **and its add-ons** (`create_enchantment_industry`, `createaddition`, ...)
 - `"minecraft:iron_*"` blocks every iron item (iron sword, iron pickaxe, iron helmet, ...)
+
+### Tags (`#`)
+
+Minecraft and mods sort their items and blocks into **tags**: named lists such as `#minecraft:stairs`, `#minecraft:slabs` or `#forge:glass`. Mods fill these in themselves, so a tag covers every mod's blocks of that kind without you knowing any ids. Use a tag in `blocked_items` or `allowed_items` by starting it with `#`.
+
+**Allow a banned mod's building blocks.** The player can't use anything from Create except its stairs, slabs, walls and glass:
+
+```json
+"no_create": {
+  "blocked_mods": ["create"],
+  "allowed_items": ["#minecraft:stairs", "#minecraft:slabs", "#minecraft:walls", "#forge:glass"]
+}
+```
+
+**Block a kind of item from every mod.** This blocks all swords, vanilla and modded:
+
+```json
+"pacifist": {
+  "blocked_items": ["#minecraft:swords"]
+}
+```
+
+Good to know:
+- A tag matches items, placed blocks (by their block tags **and** their item's tags) and creatures (entity tags). An item and its placed block always give the same answer.
+- `allowed_items` wins over everything, tags included.
+- **Finding tags:** press `F3` and look at a placed block: its block tags are listed on the right (lines starting with `#`). For items, a recipe viewer such as JEI shows tags, or look in the mod's jar under `data/<mod>/tags/`.
+- If a mod's block isn't in any tag, list its id in `allowed_items` instead, or make your own tag with a small datapack (e.g. `data/myserver/tags/items/building.json`) and use `"#myserver:building"`.
+- `*` doesn't work inside tags, and tags don't go in `blocked_mods` (it holds mod ids). Both give an error on `/ctt reload`.
 
 ### Good to know
 

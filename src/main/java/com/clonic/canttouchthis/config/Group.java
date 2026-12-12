@@ -5,11 +5,14 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
  * One group from groups.json. Patterns support '*' as a wildcard.
+ * In blocked_items / allowed_items, an entry starting with '#' is a tag, e.g. "#minecraft:stairs".
  * Keeps the original strings so the group can be sent to clients.
  */
 public final class Group {
@@ -21,6 +24,8 @@ public final class Group {
     private final List<Pattern> blockedMods;
     private final List<Pattern> blockedItems;
     private final List<Pattern> allowedItems;
+    private final List<ResourceLocation> blockedTags;
+    private final List<ResourceLocation> allowedTags;
     /** Server-only, not sent to clients: Cursed Fate players in this group get no technique and no level ups. */
     private final boolean cursedFateNonSorcerer;
     /** Server-only: highest level members may reach in each Cursed Fate mastery (names from {@link #CURSEDFATE_MASTERIES}). */
@@ -47,8 +52,10 @@ public final class Group {
         this.blockedItemsRaw = List.copyOf(blockedItems);
         this.allowedItemsRaw = List.copyOf(allowedItems);
         this.blockedMods = blockedMods.stream().map(Group::glob).toList();
-        this.blockedItems = blockedItems.stream().map(Group::glob).toList();
-        this.allowedItems = allowedItems.stream().map(Group::glob).toList();
+        this.blockedItems = ids(blockedItems);
+        this.allowedItems = ids(allowedItems);
+        this.blockedTags = tags(blockedItems);
+        this.allowedTags = tags(allowedItems);
         this.cursedFateNonSorcerer = cursedFateNonSorcerer;
         this.cursedFateMasteryCap = Map.copyOf(cursedFateMasteryCap);
     }
@@ -65,13 +72,17 @@ public final class Group {
         return cursedFateMasteryCap;
     }
 
-    /** True if this group forbids the thing with this registry id (item, block or entity). */
-    public boolean blocks(ResourceLocation id) {
+    /**
+     * True if this group forbids the thing with this registry id (item, block or entity).
+     *
+     * @param inTag says whether the thing is in the tag with this id
+     */
+    public boolean blocks(ResourceLocation id, Predicate<ResourceLocation> inTag) {
         String full = id.toString();
-        if (matchesAny(allowedItems, full)) {
+        if (matchesAny(allowedItems, full) || anyTag(allowedTags, inTag)) {
             return false;
         }
-        return matchesAny(blockedMods, id.getNamespace()) || matchesAny(blockedItems, full);
+        return matchesAny(blockedMods, id.getNamespace()) || matchesAny(blockedItems, full) || anyTag(blockedTags, inTag);
     }
 
     /** True if the id's whole mod is blocked (as opposed to just this one item). */
@@ -93,6 +104,33 @@ public final class Group {
                 buf.readList(FriendlyByteBuf::readUtf),
                 buf.readList(FriendlyByteBuf::readUtf),
                 false, Map.of()); // server-only settings, clients don't need them
+    }
+
+    /** True if the entry names a tag ("#namespace:path") rather than an id. */
+    public static boolean isTag(String entry) {
+        return entry.startsWith("#");
+    }
+
+    private static List<Pattern> ids(List<String> entries) {
+        return entries.stream().filter(e -> !isTag(e)).map(Group::glob).toList();
+    }
+
+    /** Tag entries without the '#'. Invalid ones are skipped (GroupConfig reports them on the server). */
+    private static List<ResourceLocation> tags(List<String> entries) {
+        return entries.stream()
+                .filter(Group::isTag)
+                .map(e -> ResourceLocation.tryParse(e.substring(1)))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private static boolean anyTag(List<ResourceLocation> tags, Predicate<ResourceLocation> inTag) {
+        for (ResourceLocation tag : tags) {
+            if (inTag.test(tag)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean matchesAny(List<Pattern> patterns, String value) {

@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
@@ -110,8 +111,17 @@ public final class GroupConfig {
             if ((nonSorcerer || !masteryCap.isEmpty()) && !ModList.get().isLoaded("cursedfate")) {
                 warnings.add("Group '" + name + "': has Cursed Fate settings but Cursed Fate is not installed");
             }
-            newGroups.put(name, new Group(name, mods, strings(g, "blocked_items", name), strings(g, "allowed_items", name),
-                    nonSorcerer, masteryCap));
+            for (String mod : mods) {
+                if (Group.isTag(mod)) {
+                    throw new IllegalArgumentException("Group '" + name + "': '" + mod
+                            + "' is a tag; tags go in blocked_items or allowed_items, not blocked_mods");
+                }
+            }
+            List<String> blockedItems = strings(g, "blocked_items", name);
+            List<String> allowedItems = strings(g, "allowed_items", name);
+            checkTags(blockedItems, name, "blocked_items");
+            checkTags(allowedItems, name, "allowed_items");
+            newGroups.put(name, new Group(name, mods, blockedItems, allowedItems, nonSorcerer, masteryCap));
         }
 
         List<String> newDefaults = new ArrayList<>();
@@ -195,6 +205,19 @@ public final class GroupConfig {
             throw new IllegalArgumentException("Group '" + group + "': '" + key + "' must be true or false");
         }
         return e.getAsBoolean();
+    }
+
+    /** Tag entries must be "#namespace:path" (or "#path" for minecraft), without '*'. */
+    private static void checkTags(List<String> entries, String group, String key) {
+        for (String entry : entries) {
+            if (!Group.isTag(entry)) {
+                continue;
+            }
+            if (entry.contains("*") || ResourceLocation.tryParse(entry.substring(1)) == null || entry.length() == 1) {
+                throw new IllegalArgumentException("Group '" + group + "': '" + entry + "' in " + key
+                        + " is not a valid tag. Use e.g. \"#minecraft:stairs\" (no * in tags)");
+            }
+        }
     }
 
     private static List<String> strings(JsonObject obj, String key, String group) {
