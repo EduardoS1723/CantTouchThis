@@ -3,10 +3,12 @@ package com.clonic.canttouchthis.config;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -30,6 +32,17 @@ public final class Group {
     private final boolean cursedFateNonSorcerer;
     /** Server-only: highest level members may reach in each Cursed Fate mastery (names from {@link #CURSEDFATE_MASTERIES}). */
     private final Map<String, Integer> cursedFateMasteryCap;
+
+    /** What kind of thing an id names. Items, blocks and entities can share an id (e.g. minecraft:minecart). */
+    public enum Kind { ITEM, BLOCK, ENTITY }
+
+    /**
+     * Remembered answers, per kind, so each id is only matched once: the answer depends only on the id and
+     * its tags, which change only on a config reload (new Group objects) or a tag reload ({@link #tagsChanged}).
+     */
+    private final EnumMap<Kind, Map<ResourceLocation, Boolean>> cache = new EnumMap<>(Kind.class);
+    private int cacheTagEpoch = tagEpoch;
+    private static volatile int tagEpoch;
 
     /** Valid names for "cursedfate_mastery_cap". "level" is the main Cursed Fate level (extra max health). */
     public static final Set<String> CURSEDFATE_MASTERIES = Set.of("level", "melee", "weapon", "cursed_energy", "innate");
@@ -58,6 +71,14 @@ public final class Group {
         this.allowedTags = tags(allowedItems);
         this.cursedFateNonSorcerer = cursedFateNonSorcerer;
         this.cursedFateMasteryCap = Map.copyOf(cursedFateMasteryCap);
+        for (Kind kind : Kind.values()) {
+            cache.put(kind, new ConcurrentHashMap<>());
+        }
+    }
+
+    /** Tags were reloaded (datapack /reload, or joining a server): forget every group's remembered answers. */
+    public static void tagsChanged() {
+        tagEpoch++;
     }
 
     public String name() {
@@ -73,11 +94,28 @@ public final class Group {
     }
 
     /**
-     * True if this group forbids the thing with this registry id (item, block or entity).
+     * True if this group forbids the thing with this registry id. Remembered per id, so only the first
+     * check of each item/block/entity does the matching.
      *
      * @param inTag says whether the thing is in the tag with this id
      */
-    public boolean blocks(ResourceLocation id, Predicate<ResourceLocation> inTag) {
+    public boolean blocks(Kind kind, ResourceLocation id, Predicate<ResourceLocation> inTag) {
+        int epoch = tagEpoch;
+        if (epoch != cacheTagEpoch) {
+            cache.values().forEach(Map::clear);
+            cacheTagEpoch = epoch;
+        }
+        Map<ResourceLocation, Boolean> answers = cache.get(kind);
+        Boolean known = answers.get(id);
+        if (known != null) {
+            return known;
+        }
+        boolean blocked = match(id, inTag);
+        answers.put(id, blocked);
+        return blocked;
+    }
+
+    private boolean match(ResourceLocation id, Predicate<ResourceLocation> inTag) {
         String full = id.toString();
         if (matchesAny(allowedItems, full) || anyTag(allowedTags, inTag)) {
             return false;

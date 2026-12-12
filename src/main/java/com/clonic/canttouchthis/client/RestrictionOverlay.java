@@ -3,10 +3,12 @@ package com.clonic.canttouchthis.client;
 import com.clonic.canttouchthis.CantTouchThis;
 import com.clonic.canttouchthis.ClientRestrictions;
 import com.clonic.canttouchthis.config.Group;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -22,8 +24,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = CantTouchThis.MODID, value = Dist.CLIENT)
 public final class RestrictionOverlay {
 
-    private static final int X_COLOR = 0xFFE02020;
-    private static final int SHADOW_COLOR = 0xB0000000;
+    private static final ResourceLocation X_TEXTURE =
+            new ResourceLocation(CantTouchThis.MODID, "textures/gui/restricted.png");
     /** Above the item icons, which render around z = 150-250. */
     private static final float Z = 300;
 
@@ -76,19 +78,17 @@ public final class RestrictionOverlay {
         ClientRestrictions.clear();
     }
 
-    /** A 2px-thick X across a 16x16 item slot, with a dark shadow so it shows on any item. */
+    /**
+     * The X over a 16x16 item slot: one textured square (textures/gui/restricted.png, red X with a soft
+     * shadow so it shows on any item). One quad and one draw call; the old version drew 60 rectangles.
+     */
     private static void drawX(GuiGraphics g, int x, int y) {
         g.pose().pushPose();
         g.pose().translate(0, 0, Z);
-        drawCross(g, x + 1, y + 1, SHADOW_COLOR);
-        drawCross(g, x, y, X_COLOR);
+        RenderSystem.enableBlend(); // the texture's edges and shadow are semi-transparent
+        RenderSystem.defaultBlendFunc();
+        g.blit(X_TEXTURE, x, y, 0, 0, 16, 16, 16, 16);
+        RenderSystem.disableBlend();
         g.pose().popPose();
-    }
-
-    private static void drawCross(GuiGraphics g, int x, int y, int color) {
-        for (int i = 0; i < 15; i++) {
-            g.fill(x + i, y + i, x + i + 2, y + i + 2, color);           // top-left → bottom-right
-            g.fill(x + 14 - i, y + i, x + 16 - i, y + i + 2, color);     // top-right → bottom-left
-        }
     }
 }

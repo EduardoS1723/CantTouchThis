@@ -1,5 +1,6 @@
 package com.clonic.canttouchthis;
 
+import com.clonic.canttouchthis.config.Group;
 import com.clonic.canttouchthis.config.GroupConfig;
 import com.clonic.canttouchthis.data.GroupMembership;
 import com.clonic.canttouchthis.network.RestrictionSync;
@@ -10,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
@@ -165,6 +167,12 @@ public final class RestrictionEvents {
             giveDefaultGroups(player);
             RestrictionSync.sync(player);
         }
+    }
+
+    /** Datapack /reload on the server, or tags received when a client joins: remembered answers may be stale. */
+    @SubscribeEvent
+    public static void onTagsUpdated(TagsUpdatedEvent event) {
+        Group.tagsChanged();
     }
 
     @SubscribeEvent

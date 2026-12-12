@@ -41,12 +41,13 @@ public final class Restrictions {
      * @return the group that blocks this id for the player, or null if it's allowed
      */
     @Nullable
-    public static Group blockingGroup(ServerPlayer player, @Nullable ResourceLocation id, Predicate<ResourceLocation> inTag) {
+    public static Group blockingGroup(ServerPlayer player, Group.Kind kind, @Nullable ResourceLocation id,
+                                      Predicate<ResourceLocation> inTag) {
         if (id == null) {
             return null;
         }
         for (Group group : activeGroups(player)) {
-            if (group.blocks(id, inTag)) {
+            if (group.blocks(kind, id, inTag)) {
                 return group;
             }
         }
@@ -93,7 +94,7 @@ public final class Restrictions {
 
     /** Checks the item and, if it's blocked, tells the player. @return true if blocked */
     public static boolean deny(ServerPlayer player, ItemStack stack) {
-        return !stack.isEmpty() && deny(player, ForgeRegistries.ITEMS.getKey(stack.getItem()), itemTags(stack));
+        return !stack.isEmpty() && deny(player, Group.Kind.ITEM, ForgeRegistries.ITEMS.getKey(stack.getItem()), itemTags(stack));
     }
 
     /** A placed block: checks its block tags and, since some mods only tag the item, its item's tags too. */
@@ -101,11 +102,11 @@ public final class Restrictions {
         Item item = state.getBlock().asItem();
         Predicate<ResourceLocation> inTag = tag -> state.is(TagKey.create(Registries.BLOCK, tag))
                 || (item != Items.AIR && item.builtInRegistryHolder().is(TagKey.create(Registries.ITEM, tag)));
-        return deny(player, ForgeRegistries.BLOCKS.getKey(state.getBlock()), inTag);
+        return deny(player, Group.Kind.BLOCK, ForgeRegistries.BLOCKS.getKey(state.getBlock()), inTag);
     }
 
     public static boolean deny(ServerPlayer player, Entity entity) {
-        return deny(player, ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()),
+        return deny(player, Group.Kind.ENTITY, ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()),
                 tag -> entity.getType().is(TagKey.create(Registries.ENTITY_TYPE, tag)));
     }
 
@@ -119,8 +120,9 @@ public final class Restrictions {
                 || (block != null && block.defaultBlockState().is(TagKey.create(Registries.BLOCK, tag)));
     }
 
-    private static boolean deny(ServerPlayer player, @Nullable ResourceLocation id, Predicate<ResourceLocation> inTag) {
-        Group group = blockingGroup(player, id, inTag);
+    private static boolean deny(ServerPlayer player, Group.Kind kind, @Nullable ResourceLocation id,
+                                Predicate<ResourceLocation> inTag) {
+        Group group = blockingGroup(player, kind, id, inTag);
         if (group == null) {
             return false;
         }
