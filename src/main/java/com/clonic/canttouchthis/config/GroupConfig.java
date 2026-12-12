@@ -18,12 +18,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
@@ -107,22 +106,12 @@ public final class GroupConfig {
                 }
             }
             boolean nonSorcerer = bool(g, "cursedfate_non_sorcerer", name);
-            Set<String> noMastery = new HashSet<>();
-            for (String mastery : strings(g, "cursedfate_no_mastery", name)) {
-                if (mastery.equals("*")) {
-                    noMastery.addAll(Group.CURSEDFATE_MASTERIES);
-                } else if (Group.CURSEDFATE_MASTERIES.contains(mastery)) {
-                    noMastery.add(mastery);
-                } else {
-                    throw new IllegalArgumentException("Group '" + name + "': unknown mastery '" + mastery
-                            + "' in cursedfate_no_mastery. Use: " + String.join(", ", new TreeSet<>(Group.CURSEDFATE_MASTERIES)) + " or *");
-                }
-            }
-            if ((nonSorcerer || !noMastery.isEmpty()) && !ModList.get().isLoaded("cursedfate")) {
+            Map<String, Integer> masteryCap = masteryCaps(g, name);
+            if ((nonSorcerer || !masteryCap.isEmpty()) && !ModList.get().isLoaded("cursedfate")) {
                 warnings.add("Group '" + name + "': has Cursed Fate settings but Cursed Fate is not installed");
             }
             newGroups.put(name, new Group(name, mods, strings(g, "blocked_items", name), strings(g, "allowed_items", name),
-                    nonSorcerer, noMastery));
+                    nonSorcerer, masteryCap));
         }
 
         List<String> newDefaults = new ArrayList<>();
@@ -147,6 +136,54 @@ public final class GroupConfig {
         warnings.forEach(LOGGER::warn);
         LOGGER.info("Loaded {} group(s) from {}", newGroups.size(), file);
         return warnings;
+    }
+
+    /**
+     * Reads "cursedfate_mastery_cap": {"melee": 40, "*": 60}. "*" sets every mastery; named ones override it.
+     * Caps must be 0, 20, 40, 60, 80 or 100.
+     */
+    private static Map<String, Integer> masteryCaps(JsonObject g, String group) {
+        if (g.has("cursedfate_no_mastery")) {
+            throw new IllegalArgumentException("Group '" + group + "': cursedfate_no_mastery was replaced by "
+                    + "cursedfate_mastery_cap, e.g. \"cursedfate_mastery_cap\": {\"melee\": 0}");
+        }
+        String key = "cursedfate_mastery_cap";
+        if (!g.has(key)) {
+            return Map.of();
+        }
+        if (!g.get(key).isJsonObject()) {
+            throw new IllegalArgumentException("Group '" + group + "': '" + key + "' must be an object, e.g. {\"melee\": 40}");
+        }
+        Map<String, Integer> wildcard = new HashMap<>();
+        Map<String, Integer> named = new HashMap<>();
+        for (Map.Entry<String, JsonElement> e : g.getAsJsonObject(key).entrySet()) {
+            String mastery = e.getKey().trim().toLowerCase(Locale.ROOT);
+            if (!mastery.equals("*") && !Group.CURSEDFATE_MASTERIES.contains(mastery)) {
+                throw new IllegalArgumentException("Group '" + group + "': unknown mastery '" + e.getKey() + "' in " + key
+                        + ". Use: " + String.join(", ", new TreeSet<>(Group.CURSEDFATE_MASTERIES)) + " or *");
+            }
+            int cap = capValue(e.getValue(), group, mastery);
+            if (mastery.equals("*")) {
+                Group.CURSEDFATE_MASTERIES.forEach(m -> wildcard.put(m, cap));
+            } else {
+                named.put(mastery, cap);
+            }
+        }
+        wildcard.putAll(named);
+        return wildcard;
+    }
+
+    private static int capValue(JsonElement value, String group, String mastery) {
+        String error = "Group '" + group + "': cap for '" + mastery + "' must be 0, 20, 40, 60, 80 or 100";
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+            throw new IllegalArgumentException(error);
+        }
+        double d = value.getAsDouble();
+        int cap = (int) d;
+        if (cap != d || cap < 0 || cap > Group.CURSEDFATE_MAX_LEVEL || cap % Group.CURSEDFATE_CAP_STEP != 0) {
+            throw new IllegalArgumentException(error);
+        }
+        return cap;
     }
 
     private static boolean bool(JsonObject obj, String key, String group) {

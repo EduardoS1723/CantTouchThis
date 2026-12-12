@@ -4,6 +4,7 @@ import com.clonic.canttouchthis.CantTouchThis;
 import com.clonic.canttouchthis.Restrictions;
 import cursedfate.network.CursedfateModVariables;
 import cursedfate.network.CursedfateModVariables.PlayerVariables;
+import cursedfate.procedures.DamageValuesRegisterProcedure;
 import cursedfate.procedures.SetTechniqueProcedure;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,7 +16,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-import java.util.Set;
+import java.util.Map;
 
 /**
  * Cursed Fate (JJK) integration: players in a group with {@code "cursedfate_non_sorcerer": true}
@@ -23,8 +24,9 @@ import java.util.Set;
  * commands are taken away) and they gain no Cursed Fate XP or levels, so no extra max health.
  * They can still do everything else in the mod.
  *
- * <p>Separately, {@code "cursedfate_no_mastery": ["melee", "weapon", "cursed_energy", "innate"]} keeps those
- * masteries at level 0, which also removes the bonus each one gives (damage, or max cursed energy).
+ * <p>Separately, {@code "cursedfate_mastery_cap": {"melee": 40, "level": 20}} stops those masteries at that
+ * level (Cursed Fate's max is 100, so 40 = 40%). Each mastery's bonus (damage, max cursed energy, or max
+ * health for the main level) comes from its level, so it's capped too. A cap of 0 means none at all.
  *
  * <p>When a player leaves such a group they roll a fresh technique, like a new player does.
  *
@@ -40,7 +42,9 @@ public final class CursedFateCompat {
     private static final double DEFAULT_XP_MAX_LEVEL = 100.0;
     private static final double BASE_HEALTH = 20.0;
     private static final double PERFECT_BODY_HEALTH = 30.0;
+    private static final double HEALTH_PER_LEVEL = 0.6;
     private static final double BASE_CURSED_ENERGY_MAX = 100.0;
+    private static final double CURSED_ENERGY_PER_CE_MASTERY = 65.0;
     /** Saved on the player: we took their technique away, so give them one back when they're freed. */
     private static final String STRIPPED_TAG = CantTouchThis.MODID + ":cursedfate_stripped";
 
@@ -77,10 +81,10 @@ public final class CursedFateCompat {
     /** Makes the player's Cursed Fate state match their groups. Cheap when nothing needs to change. */
     public static void apply(ServerPlayer player) {
         boolean restricted = Restrictions.isCursedFateNonSorcerer(player);
-        Set<String> noMastery = Restrictions.cursedFateNoMastery(player);
+        Map<String, Integer> caps = Restrictions.cursedFateMasteryCaps(player);
         CompoundTag data = player.getPersistentData();
         player.getCapability(CursedfateModVariables.PLAYER_VARIABLES_CAPABILITY).ifPresent(vars -> {
-            if (!noMastery.isEmpty() && resetMasteries(vars, noMastery)) {
+            if (!caps.isEmpty() && capMasteries(player, vars, caps)) {
                 vars.syncPlayerVariables(player);
             }
             if (restricted) {
@@ -93,7 +97,7 @@ public final class CursedFateCompat {
                     vars.Level = 0;
                     vars.xp = 0;
                     vars.xpMaxLevel = DEFAULT_XP_MAX_LEVEL;
-                    resetMaxHealth(player, vars.PerfectBody);
+                    setMaxHealth(player, vars);
                     changed = true;
                 }
                 if (changed) {
@@ -111,48 +115,68 @@ public final class CursedFateCompat {
     }
 
     /**
-     * Puts the listed masteries back to level 0 with no XP. Cursed Fate works out the bonuses from the levels,
-     * but we zero them too so they're gone right away. @return true if anything changed
+     * Brings each capped mastery down to its cap. At the cap its XP is kept at 0, so it can't level up past it.
+     * @return true if anything changed
      */
-    private static boolean resetMasteries(PlayerVariables vars, Set<String> masteries) {
+    private static boolean capMasteries(ServerPlayer player, PlayerVariables vars, Map<String, Integer> caps) {
+        boolean damageChanged = false;
         boolean changed = false;
-        if (masteries.contains("melee") && (vars.StrengthMastery != 0 || vars.MeleeMasteryXp != 0)) {
-            vars.StrengthMastery = 0;
+
+        Integer cap = caps.get("melee");
+        if (cap != null && vars.StrengthMastery >= cap && (vars.StrengthMastery > cap || vars.MeleeMasteryXp != 0)) {
+            vars.StrengthMastery = cap;
             vars.MeleeMasteryXp = 0;
-            vars.MeleeDamageBoost = 0;
-            changed = true;
+            damageChanged = true;
         }
-        if (masteries.contains("weapon") && (vars.WeaponMastery != 0 || vars.WeaponMasteryXp != 0)) {
-            vars.WeaponMastery = 0;
+        cap = caps.get("weapon");
+        if (cap != null && vars.WeaponMastery >= cap && (vars.WeaponMastery > cap || vars.WeaponMasteryXp != 0)) {
+            vars.WeaponMastery = cap;
             vars.WeaponMasteryXp = 0;
-            vars.WeaponDamageBoost = 0;
-            changed = true;
+            damageChanged = true;
         }
-        if (masteries.contains("cursed_energy") && (vars.CEMastery != 0 || vars.CEMasteryXp != 0)) {
-            vars.CEMastery = 0;
-            vars.CEMasteryXp = 0;
-            vars.CursedEnegryMax = BASE_CURSED_ENERGY_MAX; // Cursed Fate: 100 + CEMastery * 65
-            vars.CursedEnegry = Math.min(vars.CursedEnegry, BASE_CURSED_ENERGY_MAX);
-            changed = true;
-        }
-        if (masteries.contains("innate")
-                && (vars.InnateMastery != 0 || vars.InnateMasteryXp != 0 || vars.InnateXPReworked != 0)) {
-            vars.InnateMastery = 0;
+        cap = caps.get("innate");
+        if (cap != null && vars.InnateMastery >= cap
+                && (vars.InnateMastery > cap || vars.InnateMasteryXp != 0 || vars.InnateXPReworked != 0)) {
+            vars.InnateMastery = cap;
             vars.InnateMasteryXp = 0;
             vars.InnateXPReworked = 0;
-            vars.InnateDamageBoost = 0;
+            damageChanged = true;
+        }
+        cap = caps.get("cursed_energy");
+        if (cap != null && vars.CEMastery >= cap && (vars.CEMastery > cap || vars.CEMasteryXp != 0)) {
+            vars.CEMastery = cap;
+            vars.CEMasteryXp = 0;
+            // Cursed Fate recalculates this every tick; set it now so it's right straight away.
+            vars.CursedEnegryMax = BASE_CURSED_ENERGY_MAX + cap * CURSED_ENERGY_PER_CE_MASTERY;
+            vars.CursedEnegry = Math.min(vars.CursedEnegry, vars.CursedEnegryMax);
             changed = true;
         }
-        return changed;
+        cap = caps.get("level");
+        if (cap != null && vars.Level >= cap && (vars.Level > cap || vars.xp != 0)) {
+            boolean lowered = vars.Level > cap;
+            vars.Level = cap;
+            vars.xp = 0;
+            if (lowered) {
+                setMaxHealth(player, vars);
+            }
+            changed = true;
+        }
+
+        if (damageChanged) {
+            // Cursed Fate works out melee/weapon/technique damage from the mastery levels; redo it now.
+            DamageValuesRegisterProcedure.execute(player.level(), player);
+        }
+        return changed || damageChanged;
     }
 
-    /** Cursed Fate sets max health to base + Level * 0.6; with Level 0 that's just the base. */
-    private static void resetMaxHealth(ServerPlayer player, boolean perfectBody) {
+    /** Same formula as Cursed Fate: base (more with Perfect Body) + Level * 0.6. */
+    private static void setMaxHealth(ServerPlayer player, PlayerVariables vars) {
         AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth == null) {
             return;
         }
-        maxHealth.setBaseValue(perfectBody ? PERFECT_BODY_HEALTH : BASE_HEALTH);
+        double base = vars.PerfectBody ? PERFECT_BODY_HEALTH : BASE_HEALTH;
+        maxHealth.setBaseValue(base + vars.Level * HEALTH_PER_LEVEL);
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
         }

@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -22,11 +23,14 @@ public final class Group {
     private final List<Pattern> allowedItems;
     /** Server-only, not sent to clients: Cursed Fate players in this group get no technique and no level ups. */
     private final boolean cursedFateNonSorcerer;
-    /** Server-only: Cursed Fate masteries members can't level up (names from {@link #CURSEDFATE_MASTERIES}). */
-    private final Set<String> cursedFateNoMastery;
+    /** Server-only: highest level members may reach in each Cursed Fate mastery (names from {@link #CURSEDFATE_MASTERIES}). */
+    private final Map<String, Integer> cursedFateMasteryCap;
 
-    /** Valid names for "cursedfate_no_mastery". */
-    public static final Set<String> CURSEDFATE_MASTERIES = Set.of("melee", "weapon", "cursed_energy", "innate");
+    /** Valid names for "cursedfate_mastery_cap". "level" is the main Cursed Fate level (extra max health). */
+    public static final Set<String> CURSEDFATE_MASTERIES = Set.of("level", "melee", "weapon", "cursed_energy", "innate");
+    /** Caps go in steps of this many levels (Cursed Fate's max is 100, so 20 = 20%). */
+    public static final int CURSEDFATE_CAP_STEP = 20;
+    public static final int CURSEDFATE_MAX_LEVEL = 100;
 
     /**
      * @param name         group id, e.g. "no_tech"
@@ -34,10 +38,10 @@ public final class Group {
      * @param blockedItems item id patterns, e.g. "minecraft:tnt", "create:*_casing"
      * @param allowedItems item id patterns exempt from this group's blocks
      * @param cursedFateNonSorcerer true = members can't be Cursed Fate sorcerers (see compat.CursedFateCompat)
-     * @param cursedFateNoMastery   Cursed Fate masteries members can't level up, e.g. "melee"
+     * @param cursedFateMasteryCap  highest level per Cursed Fate mastery, e.g. "melee" -> 40
      */
     public Group(String name, List<String> blockedMods, List<String> blockedItems, List<String> allowedItems,
-                 boolean cursedFateNonSorcerer, Set<String> cursedFateNoMastery) {
+                 boolean cursedFateNonSorcerer, Map<String, Integer> cursedFateMasteryCap) {
         this.name = name;
         this.blockedModsRaw = List.copyOf(blockedMods);
         this.blockedItemsRaw = List.copyOf(blockedItems);
@@ -46,7 +50,7 @@ public final class Group {
         this.blockedItems = blockedItems.stream().map(Group::glob).toList();
         this.allowedItems = allowedItems.stream().map(Group::glob).toList();
         this.cursedFateNonSorcerer = cursedFateNonSorcerer;
-        this.cursedFateNoMastery = Set.copyOf(cursedFateNoMastery);
+        this.cursedFateMasteryCap = Map.copyOf(cursedFateMasteryCap);
     }
 
     public String name() {
@@ -57,8 +61,8 @@ public final class Group {
         return cursedFateNonSorcerer;
     }
 
-    public Set<String> cursedFateNoMastery() {
-        return cursedFateNoMastery;
+    public Map<String, Integer> cursedFateMasteryCap() {
+        return cursedFateMasteryCap;
     }
 
     /** True if this group forbids the thing with this registry id (item, block or entity). */
@@ -88,7 +92,7 @@ public final class Group {
                 buf.readList(FriendlyByteBuf::readUtf),
                 buf.readList(FriendlyByteBuf::readUtf),
                 buf.readList(FriendlyByteBuf::readUtf),
-                false, Set.of()); // server-only settings, clients don't need them
+                false, Map.of()); // server-only settings, clients don't need them
     }
 
     private static boolean matchesAny(List<Pattern> patterns, String value) {
