@@ -3,6 +3,7 @@ package com.clonic.canttouchthis;
 import com.clonic.canttouchthis.compat.CuriosCompat;
 import com.clonic.canttouchthis.compat.CursedFateCompat;
 import com.clonic.canttouchthis.config.GroupConfig;
+import com.clonic.canttouchthis.config.ModListFile;
 import com.clonic.canttouchthis.network.Network;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
@@ -43,6 +44,7 @@ public class CantTouchThis {
     public static final class ServerEvents {
         @SubscribeEvent
         public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+            ModListFile.write();
             try {
                 GroupConfig.load();
             } catch (Exception e) {

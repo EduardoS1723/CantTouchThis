@@ -117,7 +117,8 @@ Good to know:
 ### Good to know
 
 - A player in **several groups** gets all of their restrictions combined.
-- **Finding ids:** press `F3 + H` in game to show item ids in tooltips (e.g. `create:cogwheel`). The part before `:` is the mod id.
+- **Finding mod ids:** open `config/canttouchthis/mods.txt`. It lists every installed mod A to Z with its mod id and how many items it adds, and is rewritten on every server start.
+- **Finding item ids:** press `F3 + H` in game to show item ids in tooltips (e.g. `create:cogwheel`). The part before `:` is the mod id.
 - After editing the file, run `/ctt reload`. If the file has a mistake, the old groups stay active and the command tells you what's wrong.
 - Group members are saved in the world, so they stay after restarts.
 

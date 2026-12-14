@@ -9,6 +9,7 @@
 - **Tags** (`#minecraft:stairs`) in `blocked_items` and `allowed_items`
 - **Curios**: blocked items can't be worn in curio slots
 - **Cursed Fate (JJK)**: `cursedfate_non_sorcerer` (no technique, no levels) and `cursedfate_mastery_cap` (per-mastery caps)
+- **`mods.txt`** next to `groups.json`: every installed mod A to Z, with its id and item count
 - **Java API** for other mods (`CantTouchThisApi`, `PlayerGroupChangedEvent`)
 - **Performance**: cached checks and texture-drawn X marks (≈0.01% server, ≈0.24% client in the worst case, measured with spark)
 
