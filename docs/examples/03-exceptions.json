@@ -1,0 +1,12 @@
+{
+  "_about": "Block a whole mod, but let a few of its items through with allowed_items.",
+  "ops_bypass": true,
+  "default_groups": [],
+  "groups": {
+    "dragon_starter": {
+      "_about": "All of Ice and Fire is blocked except the fire dragonbone sword.",
+      "blocked_mods": ["iceandfire"],
+      "allowed_items": ["iceandfire:dragonbone_sword_fire"]
+    }
+  }
+}

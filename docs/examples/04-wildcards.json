@@ -1,0 +1,16 @@
+{
+  "_about": "* means 'anything', so one line can cover many items or mods.",
+  "ops_bypass": true,
+  "default_groups": [],
+  "groups": {
+    "no_iron": {
+      "_about": "minecraft:iron_* = every iron item (tools, armor, ingots, blocks...). Iron bars, doors and trapdoors stay allowed for building.",
+      "blocked_items": ["minecraft:iron_*", "minecraft:raw_iron*", "minecraft:*_iron_ore"],
+      "allowed_items": ["minecraft:iron_bars", "minecraft:iron_door", "minecraft:iron_trapdoor"]
+    },
+    "no_create_at_all": {
+      "_about": "create* = Create AND every add-on whose mod id starts with 'create' (createaddition, create_enchantment_industry...).",
+      "blocked_mods": ["create*"]
+    }
+  }
+}

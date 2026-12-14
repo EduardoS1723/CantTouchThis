@@ -1,0 +1,16 @@
+{
+  "_about": "#tags are lists that mods fill in themselves, e.g. #minecraft:stairs holds every mod's stairs.",
+  "ops_bypass": true,
+  "default_groups": [],
+  "groups": {
+    "decorator": {
+      "_about": "Can't use Ice and Fire, but CAN build with its stairs, slabs, walls and glass.",
+      "blocked_mods": ["iceandfire"],
+      "allowed_items": ["#minecraft:stairs", "#minecraft:slabs", "#minecraft:walls", "#forge:glass"]
+    },
+    "pacifist": {
+      "_about": "No swords at all, vanilla or modded.",
+      "blocked_items": ["#minecraft:swords"]
+    }
+  }
+}

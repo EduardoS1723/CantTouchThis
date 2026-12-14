@@ -16,6 +16,8 @@ Can't Touch This works with **any mod** that adds items, blocks or creatures: ju
 
 ## Roundabout (JoJo)
 
+📄 Example: [08-roundabout.json](examples/08-roundabout.json)
+
 Making players "not worthy" of a Stand.
 
 In Roundabout, players get a Stand by using a Stand Arrow or a Stand Disc. To stop a group from getting Stands, block those items:
@@ -29,6 +31,8 @@ In Roundabout, players get a Stand by using a Stand Arrow or a Stand Disc. To st
 Players can still carry arrows and discs, but can't use them on themselves. By default Roundabout doesn't let players shoot Stand Arrows at other players (`can_awaken_other_players_with_arrows: false`), so leave that setting off. Since a Stand can only be gained through these items, blocking them is all that's needed.
 
 ## Cursed Fate (JJK)
+
+📄 Example: [07-cursed-fate.json](examples/07-cursed-fate.json)
 
 ### Making players not sorcerers
 
@@ -75,6 +79,8 @@ This apprentice group can reach level 40 in everything, except melee (60) and te
 - It works with or without `cursedfate_non_sorcerer`. A non-sorcerer is always kept at level 0.
 
 ## Curios
+
+📄 Example: [09-curios.json](examples/09-curios.json)
 
 Rings, necklaces, belts and other worn accessories, e.g. from Artifacts.
 

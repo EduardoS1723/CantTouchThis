@@ -1,0 +1,11 @@
+{
+  "_about": "Roundabout (JoJo): Stands only come from Stand Arrows and Discs, so blocking them keeps a group Stand-less.",
+  "ops_bypass": true,
+  "default_groups": [],
+  "groups": {
+    "unworthy": {
+      "_about": "Can carry arrows and discs, but can't use them.",
+      "blocked_items": ["roundabout:stand_arrow", "roundabout:stand_beetle_arrow", "roundabout:*_disc"]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "_about": "Cursed Fate (JJK) settings. Details: docs/COMPATIBILITY.md#cursed-fate-jjk",
+  "ops_bypass": true,
+  "default_groups": ["non_sorcerer"],
+  "groups": {
+    "non_sorcerer": {
+      "_about": "Not a sorcerer: no technique, no Cursed Fate levels or masteries. Everyone starts here.",
+      "cursedfate_non_sorcerer": true,
+      "cursedfate_mastery_cap": { "*": 0 }
+    },
+    "apprentice": {
+      "_about": "A sorcerer, but limited: level 40 in everything, except melee 60 and technique (innate) 20.",
+      "cursedfate_mastery_cap": { "*": 40, "melee": 60, "innate": 20 }
+    }
+  }
+}

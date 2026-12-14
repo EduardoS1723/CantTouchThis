@@ -1,0 +1,12 @@
+{
+  "_about": "Curios (rings, necklaces, belts...): blocked items can't be worn in curio slots, so their effects stop.",
+  "ops_bypass": true,
+  "default_groups": [],
+  "groups": {
+    "no_artifacts": {
+      "_about": "Artifacts is blocked, except items worn on the feet (running shoes, flippers...).",
+      "blocked_mods": ["artifacts"],
+      "allowed_items": ["#curios:feet"]
+    }
+  }
+}

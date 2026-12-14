@@ -1,0 +1,12 @@
+{
+  "_about": "Every new player starts in 'newbie' automatically. Take them out when they've earned it: /ctt group remove <player> newbie",
+  "ops_bypass": true,
+  "default_groups": ["newbie"],
+  "groups": {
+    "newbie": {
+      "_about": "No griefing tools and no dragons until they're trusted.",
+      "blocked_mods": ["iceandfire"],
+      "blocked_items": ["minecraft:tnt", "minecraft:lava_bucket", "minecraft:flint_and_steel", "minecraft:end_crystal"]
+    }
+  }
+}

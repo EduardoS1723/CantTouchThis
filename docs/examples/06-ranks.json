@@ -1,0 +1,19 @@
+{
+  "_about": "Unlock mods step by step. A player is in ONE rank at a time; to promote: /ctt group remove <player> rank_1, then /ctt group add <player> rank_2. (Someone in both groups would get both groups' blocks combined.)",
+  "ops_bypass": true,
+  "default_groups": ["rank_1"],
+  "groups": {
+    "rank_1": {
+      "_about": "Starting rank: no tech, no magic, no dragons.",
+      "blocked_mods": ["create*", "mekanism*", "iceandfire"]
+    },
+    "rank_2": {
+      "_about": "Create unlocked.",
+      "blocked_mods": ["mekanism*", "iceandfire"]
+    },
+    "rank_3": {
+      "_about": "Mekanism unlocked too; only dragons left.",
+      "blocked_mods": ["iceandfire"]
+    }
+  }
+}

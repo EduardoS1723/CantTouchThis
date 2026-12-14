@@ -69,6 +69,22 @@ What the two groups do:
 - **`newbie`** can't use anything from Ice and Fire or its add-ons (`iceandfire*`), or TNT. The one exception is the fire dragonbone sword.
 - **`no_iron`** can't use iron: every `minecraft:iron_...` item (tools, armor, ingots, blocks...), raw iron and iron ore, plus any mod's iron ingot through the `#forge:ingots/iron` tag. Iron bars, doors and trapdoors stay allowed, so the group can still build with them.
 
+### Ready-to-use examples
+
+Prefer to learn by looking? Each file below is a complete `groups.json` you can copy into `config/canttouchthis/` and run `/ctt reload`. Each group's `"_about"` line explains what it does; Can't Touch This ignores those lines.
+
+| Example | Shows how to |
+| --- | --- |
+| [01-block-one-mod.json](docs/examples/01-block-one-mod.json) | Block everything from one mod |
+| [02-new-players.json](docs/examples/02-new-players.json) | Restrict every new player automatically (`default_groups`) |
+| [03-exceptions.json](docs/examples/03-exceptions.json) | Block a mod but allow a few of its items |
+| [04-wildcards.json](docs/examples/04-wildcards.json) | Cover many items or mods at once with `*` |
+| [05-tags.json](docs/examples/05-tags.json) | Use `#tags`: allow building blocks, block all swords |
+| [06-ranks.json](docs/examples/06-ranks.json) | Unlock mods rank by rank |
+| [07-cursed-fate.json](docs/examples/07-cursed-fate.json) | Cursed Fate: non-sorcerers and mastery caps |
+| [08-roundabout.json](docs/examples/08-roundabout.json) | Roundabout: keep a group from getting Stands |
+| [09-curios.json](docs/examples/09-curios.json) | Curios: block worn accessories, with an exception |
+
 ### Settings
 
 | Setting          | Meaning                                                                                                                                                    |
