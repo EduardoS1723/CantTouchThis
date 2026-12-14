@@ -2,7 +2,7 @@ package com.clonic.canttouchthis;
 
 import com.clonic.canttouchthis.config.Group;
 import com.clonic.canttouchthis.config.GroupConfig;
-import com.clonic.canttouchthis.data.GroupMembership;
+import com.clonic.canttouchthis.data.GroupChanges;
 import com.clonic.canttouchthis.network.RestrictionSync;
 import com.mojang.logging.LogUtils;
 import net.minecraft.stats.Stats;
@@ -190,9 +190,8 @@ public final class RestrictionEvents {
         if (defaults.isEmpty() || player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) > 0) {
             return;
         }
-        GroupMembership data = GroupMembership.get(player.server);
         for (String group : defaults) {
-            if (data.add(player.getUUID(), group)) {
+            if (GroupChanges.add(player.server, player.getUUID(), group)) {
                 LOGGER.info("New player {} added to default group '{}'", player.getGameProfile().getName(), group);
             }
         }

@@ -139,9 +139,7 @@ In Roundabout, players get a Stand by using a Stand Arrow or a Stand Disc. To st
 }
 ```
 
-Players can still carry arrows and discs, but can't use them on themselves. By default Roundabout doesn't let players shoot Stand Arrows at other players (`can_awaken_other_players_with_arrows: false`), so leave that setting off.
-
-*A dedicated one-switch option (`"roundabout_unworthy": true`) is planned. See [ROADMAP.md](ROADMAP.md).*
+Players can still carry arrows and discs, but can't use them on themselves. By default Roundabout doesn't let players shoot Stand Arrows at other players (`can_awaken_other_players_with_arrows: false`), so leave that setting off. Since a Stand can only be gained through these items, blocking them is all that's needed.
 
 ### Cursed Fate JJK, making players "not sorcerers"
 Add `"cursedfate_non_sorcerer": true` to a group:
@@ -188,9 +186,37 @@ This apprentice group can reach level 40 in everything, except melee (60) and te
 ### Curios (rings, necklaces, belts...)
 Blocked items **can't be worn in curio slots**, just like blocked armor: equipping them is refused, and ones already worn are moved back to the inventory. A curio only works while worn, so its effects stop. Cosmetic slots are not affected, since they give no effects. Works for every mod that uses Curios (e.g. Artifacts); just block its items or mod as usual.
 
-### Things this mod does **not** block (yet)
-- **Crafting** blocked items
-- Effects that work just from **having an item anywhere in the inventory** (some passive charms). Handled per mod when one turns up.
+### Things this mod does **not** block
+- **Crafting** is allowed on purpose: a player can craft an item they can't use, e.g. to give it to a friend.
+- Effects that work just from **having an item anywhere in the inventory** (some passive charms). These will be handled per mod if one turns up. See [ROADMAP.md](ROADMAP.md).
+
+---
+
+## For mod developers
+
+Can't Touch This has a small, stable API in `com.clonic.canttouchthis.api`. Everything outside that package is internal.
+
+**Checking a player** (server side; silent, cached and cheap, honours `ops_bypass`):
+
+```java
+if (ModList.get().isLoaded("canttouchthis") && !CantTouchThisApi.canUse(player, stack)) {
+    return; // this player's groups don't allow the item
+}
+```
+
+| Method | What it does |
+|---|---|
+| `canUse(player, ItemStack / BlockState / Entity)` | Can this player use it? |
+| `blockingGroup(player, stack)` | Which group blocks the item, if any |
+| `definedGroups()` | Every group in `groups.json` |
+| `groupsOf(server, uuid)` | Groups a player is saved in (works offline) |
+| `activeGroups(player)` | Groups currently restricting an online player (empty for bypassing ops) |
+| `isInGroup(server, uuid, group)` | Is the player saved in this group? |
+| `addToGroup(server, uuid, group)` / `removeFromGroup(...)` | Same as `/ctt group add/remove` |
+
+**Reacting to changes:** `PlayerGroupChangedEvent` fires on the Forge event bus whenever a player joins or leaves a group, whether by command, `default_groups` or the API.
+
+Since most mods will treat Can't Touch This as optional, keep calls to the API in a class that's only loaded when `ModList.get().isLoaded("canttouchthis")` is true.
 
 ---
 

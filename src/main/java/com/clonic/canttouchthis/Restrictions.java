@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** Answers "may this player use this thing?" and tells the player when they can't. */
 public final class Restrictions {
@@ -92,22 +93,49 @@ public final class Restrictions {
         return out;
     }
 
-    /** Checks the item and, if it's blocked, tells the player. @return true if blocked */
-    public static boolean deny(ServerPlayer player, ItemStack stack) {
-        return !stack.isEmpty() && deny(player, Group.Kind.ITEM, ForgeRegistries.ITEMS.getKey(stack.getItem()), itemTags(stack));
+    /** The group blocking this item for the player, or null. Silent: tells the player nothing. */
+    @Nullable
+    public static Group blockingGroup(ServerPlayer player, ItemStack stack) {
+        return stack.isEmpty() ? null
+                : blockingGroup(player, Group.Kind.ITEM, ForgeRegistries.ITEMS.getKey(stack.getItem()), itemTags(stack));
     }
 
-    /** A placed block: checks its block tags and, since some mods only tag the item, its item's tags too. */
-    public static boolean deny(ServerPlayer player, BlockState state) {
+    /** A placed block: checks its block tags and, since some mods only tag the item, its item's tags too. Silent. */
+    @Nullable
+    public static Group blockingGroup(ServerPlayer player, BlockState state) {
         Item item = state.getBlock().asItem();
         Predicate<ResourceLocation> inTag = tag -> state.is(TagKey.create(Registries.BLOCK, tag))
                 || (item != Items.AIR && item.builtInRegistryHolder().is(TagKey.create(Registries.ITEM, tag)));
-        return deny(player, Group.Kind.BLOCK, ForgeRegistries.BLOCKS.getKey(state.getBlock()), inTag);
+        return blockingGroup(player, Group.Kind.BLOCK, ForgeRegistries.BLOCKS.getKey(state.getBlock()), inTag);
+    }
+
+    /** Silent. */
+    @Nullable
+    public static Group blockingGroup(ServerPlayer player, Entity entity) {
+        return blockingGroup(player, Group.Kind.ENTITY, ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()),
+                tag -> entity.getType().is(TagKey.create(Registries.ENTITY_TYPE, tag)));
+    }
+
+    /** Checks the item and, if it's blocked, tells the player. @return true if blocked */
+    public static boolean deny(ServerPlayer player, ItemStack stack) {
+        return notifyIfBlocked(player, blockingGroup(player, stack), () -> ForgeRegistries.ITEMS.getKey(stack.getItem()));
+    }
+
+    public static boolean deny(ServerPlayer player, BlockState state) {
+        return notifyIfBlocked(player, blockingGroup(player, state), () -> ForgeRegistries.BLOCKS.getKey(state.getBlock()));
     }
 
     public static boolean deny(ServerPlayer player, Entity entity) {
-        return deny(player, Group.Kind.ENTITY, ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()),
-                tag -> entity.getType().is(TagKey.create(Registries.ENTITY_TYPE, tag)));
+        return notifyIfBlocked(player, blockingGroup(player, entity), () -> ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()));
+    }
+
+    /** @return true if blocked (group not null), after telling the player */
+    private static boolean notifyIfBlocked(ServerPlayer player, @Nullable Group group, Supplier<ResourceLocation> id) {
+        if (group == null) {
+            return false;
+        }
+        notify(player, group, id.get());
+        return true;
     }
 
     /**
@@ -118,16 +146,6 @@ public final class Restrictions {
         Block block = stack.getItem() instanceof BlockItem blockItem ? blockItem.getBlock() : null;
         return tag -> stack.is(TagKey.create(Registries.ITEM, tag))
                 || (block != null && block.defaultBlockState().is(TagKey.create(Registries.BLOCK, tag)));
-    }
-
-    private static boolean deny(ServerPlayer player, Group.Kind kind, @Nullable ResourceLocation id,
-                                Predicate<ResourceLocation> inTag) {
-        Group group = blockingGroup(player, kind, id, inTag);
-        if (group == null) {
-            return false;
-        }
-        notify(player, group, id);
-        return true;
     }
 
     private static void notify(ServerPlayer player, Group group, ResourceLocation id) {

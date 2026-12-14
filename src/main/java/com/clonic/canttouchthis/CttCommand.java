@@ -1,6 +1,7 @@
 package com.clonic.canttouchthis;
 
 import com.clonic.canttouchthis.config.GroupConfig;
+import com.clonic.canttouchthis.data.GroupChanges;
 import com.clonic.canttouchthis.data.GroupMembership;
 import com.clonic.canttouchthis.network.RestrictionSync;
 import com.mojang.authlib.GameProfile;
@@ -15,7 +16,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -69,16 +69,12 @@ public final class CttCommand {
             src.sendFailure(Component.literal("Unknown group '" + group + "'. Defined groups: " + String.join(", ", GroupConfig.groups().keySet())));
             return 0;
         }
-        GroupMembership data = GroupMembership.get(src.getServer());
         int changed = 0;
         for (GameProfile profile : profiles) {
-            boolean ok = add ? data.add(profile.getId(), group) : data.remove(profile.getId(), group);
+            boolean ok = add ? GroupChanges.add(src.getServer(), profile.getId(), group)
+                    : GroupChanges.remove(src.getServer(), profile.getId(), group);
             if (ok) {
                 changed++;
-                ServerPlayer online = src.getServer().getPlayerList().getPlayer(profile.getId());
-                if (online != null) {
-                    RestrictionSync.sync(online);
-                }
                 src.sendSuccess(() -> Component.literal((add ? "Added " : "Removed ") + profile.getName()
                         + (add ? " to " : " from ") + "group '" + group + "'"), true);
             } else {
