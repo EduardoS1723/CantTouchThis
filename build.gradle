@@ -15,6 +15,16 @@ base {
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// Compile-only stubs of the few classes the optional integrations use from other mods (src/stubs/java).
+// They let the mod build with no other mods downloaded; they're never put in the jar, and at runtime the
+// real mods provide the real classes.
+sourceSets {
+    stubs
+}
+configurations {
+    stubsCompileOnly.extendsFrom(minecraft)
+}
+
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
@@ -136,17 +146,17 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // Every jar in libs/ (Cursed Fate, Curios, ...) is deobfuscated to dev names. We compile against them,
-    // but they are never bundled into our jar: every integration is optional.
-    // They're also loaded by runClient/runServer, unless you pass -PwithoutLibs to check that
-    // Can't Touch This still works on its own, e.g. ./gradlew runServer -PwithoutLibs
-    fileTree(dir: 'libs', include: '*.jar').each { jar ->
-        def base = jar.name - '.jar'
-        def cut = base.lastIndexOf('-')   // flatDir resolves name:version back to "name-version.jar"
-        def dep = fg.deobf("local:${base.substring(0, cut)}:${base.substring(cut + 1)}")
-        compileOnly dep
-        if (!project.hasProperty('withoutLibs')) {
-            runtimeOnly dep
+    // The integrations compile against the stubs, so building needs no other mods.
+    compileOnly sourceSets.stubs.output
+
+    // Optional, for testing only: every jar in libs/ (Cursed Fate, Curios, ...) is deobfuscated to dev names and
+    // loaded by runClient/runServer. Not needed to build, never bundled into our jar.
+    // Pass -PwithoutLibs to check that Can't Touch This works on its own, e.g. ./gradlew runServer -PwithoutLibs
+    if (!project.hasProperty('withoutLibs')) {
+        fileTree(dir: 'libs', include: '*.jar').each { jar ->
+            def base = jar.name - '.jar'
+            def cut = base.lastIndexOf('-')   // flatDir resolves name:version back to "name-version.jar"
+            runtimeOnly fg.deobf("local:${base.substring(0, cut)}:${base.substring(cut + 1)}")
         }
     }
 
