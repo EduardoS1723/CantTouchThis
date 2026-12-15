@@ -32,6 +32,10 @@ public final class GroupChanges {
         if (!changed) {
             return false;
         }
+        // Write it to disk now instead of waiting for the next world save: a server that is killed, crashes or
+        // loses power before its autosave (every 5 minutes) would otherwise forget the change. Changes are rare,
+        // so this costs nothing noticeable.
+        server.overworld().getDataStorage().save();
         ServerPlayer online = server.getPlayerList().getPlayer(player);
         if (online != null) {
             RestrictionSync.sync(online);
