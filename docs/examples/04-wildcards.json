@@ -1,6 +1,6 @@
 {
   "_about": "* means 'anything', so one line can cover many items or mods.",
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": [],
   "groups": {
     "no_iron": {

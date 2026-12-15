@@ -1,6 +1,6 @@
 {
   "_about": "Block a whole mod, but let a few of its items through with allowed_items.",
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": [],
   "groups": {
     "dragon_starter": {

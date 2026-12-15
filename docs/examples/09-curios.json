@@ -1,6 +1,6 @@
 {
   "_about": "Curios (rings, necklaces, belts...): blocked items can't be worn in curio slots, so their effects stop.",
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": [],
   "groups": {
     "no_artifacts": {

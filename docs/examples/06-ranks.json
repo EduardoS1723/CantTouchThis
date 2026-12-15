@@ -1,6 +1,6 @@
 {
   "_about": "Unlock mods step by step. A player is in ONE rank at a time; to promote: /ctt group remove <player> rank_1, then /ctt group add <player> rank_2. (Someone in both groups would get both groups' blocks combined.)",
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": ["rank_1"],
   "groups": {
     "rank_1": {

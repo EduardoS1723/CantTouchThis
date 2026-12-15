@@ -25,7 +25,7 @@ Don't worry you can customize this part and create exceptions!
 - **The server:** yes, always.
 - **Players:** optional. Players who install it see a **red ✖ on restricted items** (in the hotbar and when hovering in the inventory) and a red line in the item's tooltip. Players without it can still join and are still restricted.
 
-**Operators (admins)** ignore all restrictions by default. You can turn that off in the config.
+**Operators (admins)** are restricted like everyone else by default, so you can test your groups yourself. To let them ignore all restrictions, set `"ops_bypass": true` in the config.
 
 ---
 
@@ -49,7 +49,7 @@ Location: `config/canttouchthis/groups.json`. It's created automatically the fir
 
 ```json
 {
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": ["newbie"],
   "groups": {
     "newbie": {
@@ -89,7 +89,7 @@ Prefer to learn by looking? Each file below is a complete `groups.json` you can 
 
 | Setting          | Meaning                                                                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ops_bypass`     | `true` = operators ignore all restrictions. `false` = operators are restricted too (useful for testing).                                                   |
+| `ops_bypass`     | `false` (default) = operators are restricted like everyone else. `true` = operators ignore all restrictions.                                               |
 | `default_groups` | Groups given to a player **the first time they ever join**. Existing players are not affected. If you remove someone from a group, they won't get it back. |
 | `groups`         | Your groups. The name (e.g. `newbie`) may only use `a-z`, `0-9` and `_`.                                                                                   |
 
@@ -161,6 +161,14 @@ Works with **any mod** that adds items, blocks or creatures. Some mods have tips
 
 That's all: no other mods need to be downloaded. The mod jar is in `build/libs/`.
 
+Gradle itself needs **Java 17 or 21** to run (Gradle 8.8, used by Forge 1.20.1, doesn't run on newer Java). If your default Java is newer, point Gradle at an older one in your personal `~/.gradle/gradle.properties`, e.g. `org.gradle.java.home=/usr/lib/jvm/java-21-openjdk-amd64`. The mod itself is compiled with Java 17, which Gradle downloads automatically.
+
 > **Testing with other mods:** `./gradlew runClient` / `runServer` start the game with only Can't Touch This. To try it together with other mods (e.g. to test the Cursed Fate or Curios support), put their Forge 1.20.1 jars **and those mods' own dependencies** in a `libs/` folder next to `build.gradle`. Every jar there is loaded into the test game, but never into the mod jar. To test without them again, add `-PwithoutLibs` (e.g. `./gradlew runServer -PwithoutLibs`).
 >
 > Why: the integrations use code from those mods, but building only needs small placeholder copies of it, kept in the repository (see [For mod developers](docs/MODDING.md#working-on-cant-touch-this-itself)). Actually running the integrations needs the real mods.
+
+---
+
+## License
+
+Can't Touch This is free and open source software under the **[GNU General Public License v3.0 or later](LICENSE)**: you may use, study, change and share it, as long as anything you share that's based on it stays open source under the same license.

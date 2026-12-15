@@ -1,6 +1,6 @@
 {
   "_about": "Cursed Fate (JJK) settings. Details: docs/COMPATIBILITY.md#cursed-fate-jjk",
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": ["non_sorcerer"],
   "groups": {
     "non_sorcerer": {

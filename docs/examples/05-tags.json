@@ -1,6 +1,6 @@
 {
   "_about": "#tags are lists that mods fill in themselves, e.g. #minecraft:stairs holds every mod's stairs.",
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": [],
   "groups": {
     "decorator": {

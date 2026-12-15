@@ -1,6 +1,6 @@
 {
   "_about": "The simplest setup: one group that can't use anything from one mod. Put players in it with /ctt group add <player> no_dragons",
-  "ops_bypass": true,
+  "ops_bypass": false,
   "default_groups": [],
   "groups": {
     "no_dragons": {

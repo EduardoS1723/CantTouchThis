@@ -31,10 +31,10 @@ import java.util.regex.Pattern;
 public final class GroupConfig {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final Pattern GROUP_NAME = Pattern.compile("[a-z0-9_]+");
 
-    private static volatile boolean opsBypass = true;
+    private static volatile boolean opsBypass = false;
     private static volatile Map<String, Group> groups = Map.of();
     private static volatile List<String> defaultGroups = List.of();
     /** Goes up on every successful load, so client syncs know the rules changed. */
@@ -87,7 +87,8 @@ public final class GroupConfig {
         }
 
         List<String> warnings = new ArrayList<>();
-        boolean newOpsBypass = !root.has("ops_bypass") || root.get("ops_bypass").getAsBoolean();
+        // Off unless turned on: operators are restricted like everyone else, so testing a group as an op works.
+        boolean newOpsBypass = root.has("ops_bypass") && root.get("ops_bypass").getAsBoolean();
 
         Map<String, Group> newGroups = new LinkedHashMap<>();
         JsonObject groupsJson = root.has("groups") ? root.getAsJsonObject("groups") : new JsonObject();
@@ -236,16 +237,19 @@ public final class GroupConfig {
 
     private static void writeDefault(Path file) throws IOException {
         JsonObject root = new JsonObject();
-        root.addProperty("ops_bypass", true);
+        root.addProperty("_about", "Can't Touch This groups. After editing this file, run /ctt reload.");
+        root.addProperty("ops_bypass", false);
         root.add("default_groups", array());
 
         JsonObject example = new JsonObject();
-        example.add("blocked_mods", array("create"));
-        example.add("blocked_items", array("minecraft:tnt"));
+        example.addProperty("_about", "Example group: members can't use iron tools. Add a player with: /ctt group add <player> no_iron_tools");
+        example.add("blocked_mods", array());
+        example.add("blocked_items", array("minecraft:iron_sword", "minecraft:iron_pickaxe", "minecraft:iron_axe",
+                "minecraft:iron_shovel", "minecraft:iron_hoe"));
         example.add("allowed_items", array());
 
         JsonObject groupsJson = new JsonObject();
-        groupsJson.add("example_group", example);
+        groupsJson.add("no_iron_tools", example);
         root.add("groups", groupsJson);
 
         Files.createDirectories(file.getParent());
