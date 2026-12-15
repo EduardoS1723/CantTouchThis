@@ -1,3 +1,5 @@
+<img src="src/main/resources/logo.png" alt="Can't Touch This logo" width="160" align="right">
+
 # Can't Touch This
 
 A Minecraft Forge **1.20.1** mod for servers that decides **which players can use which mods**.
