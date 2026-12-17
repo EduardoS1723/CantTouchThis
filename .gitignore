@@ -29,3 +29,6 @@ private/
 
 # Third-party mod jars (not ours to redistribute)
 libs/*.jar
+
+# Personal roadmap (kept locally, not published)
+ROADMAP.md

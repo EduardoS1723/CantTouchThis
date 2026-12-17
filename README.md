@@ -4,7 +4,7 @@
 
 A Minecraft Forge **1.20.1** mod for servers that decides **which players can use which mods**.
 
-**More docs:** [Compatibility with other mods](docs/COMPATIBILITY.md) · [For mod developers](docs/MODDING.md) · [Roadmap](ROADMAP.md)
+**More docs:** [Compatibility with other mods](docs/COMPATIBILITY.md) · [For mod developers](docs/MODDING.md)
 
 ---
 

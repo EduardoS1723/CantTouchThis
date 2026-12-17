@@ -89,4 +89,4 @@ Blocked items **can't be worn in curio slots**, just like blocked armor: equippi
 ## What is not blocked
 
 - **Crafting** is allowed on purpose: a player can craft an item they can't use, e.g. to give it to a friend.
-- Effects that work just from **having an item anywhere in the inventory** (some passive charms). These will be handled per mod if one turns up (see the [roadmap](../ROADMAP.md)).
+- Effects that work just from **having an item anywhere in the inventory** (some passive charms). These will be handled per mod if one turns up.
